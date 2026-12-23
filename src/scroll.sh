@@ -40,10 +40,9 @@ BASE_DELAY=$((1000 + $(config__speed) * 90))
 # Delegate to pure animator
 "$SRC_DIR/animate.sh" "$DIRECTION" "$LINES" "$BASE_DELAY" "$(config__easing_mode)" "$TARGET_PANE"
 
-# After scrolling down, exit copy mode if we've reached the bottom
+# Keep copy mode open while a selection exists, even at its first character.
 if [ "$DIRECTION" = "down" ] && [ "$(config__exit_copy_mode_at_bottom)" = "true" ]; then
-    AT_BOTTOM=$(tmux display-message "${TARGET_ARG[@]}" -p '#{&&:#{pane_in_mode},#{==:#{scroll_position},0}}')
-    if [ "$AT_BOTTOM" = "1" ]; then
-        tmux send-keys "${TARGET_ARG[@]}" -X cancel
-    fi
+    tmux if-shell -F "${TARGET_ARG[@]}" \
+        '#{&&:#{==:#{scroll_position},0},#{==:#{selection_start_x},}}' \
+        "send-keys ${TARGET_ARG[*]} -X cancel"
 fi
