@@ -58,10 +58,22 @@ sub get_delay {
     return ($base_delay * $scale_factor) / $velocity;
 }
 
-# Execute animation
-my @cmd = ("tmux", "send-keys");
+sub scroll_step {
+    my ($direction) = @_;
+    my $absolute = '#{&&:#{copy_line_numbers},#{m/r:^(absolute|relative|hybrid)$,#{copy-mode-line-numbers}}}';
+    my $next = '#{e|+:#{copy_position},1}';
+    my $previous = '#{?copy_position,#{e|-:#{copy_position},1},0}';
+    my $position = $direction eq 'up'
+        ? "#{?$absolute,$previous,$next}"
+        : "#{?$absolute,$next,$previous}";
+
+    return "send-keys -t #{pane_id} -X #{?selection_active,goto-line $position,scroll-$direction}";
+}
+
+# Expand the pane's current selection and position in tmux on each step.
+my @cmd = ("tmux", "run-shell", "-C");
 push @cmd, "-t", $target_pane if defined $target_pane && length $target_pane;
-push @cmd, "-X", "scroll-" . $direction;
+push @cmd, scroll_step($direction);
 
 for (my $i = 0; $i < $lines; $i++) {
     system(@cmd);
