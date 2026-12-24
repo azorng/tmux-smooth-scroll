@@ -43,7 +43,7 @@ Reload: `tmux source-file ~/.tmux.conf`
 
 ## Configuration
 
-Optional settings in `~/.tmux.conf`:
+Add any of these settings to `~/.tmux.conf` before loading the plugin.
 
 ```tmux
 # Speed: 0-1000 | lower = faster
@@ -62,5 +62,8 @@ set -g @smooth-scroll-mouse "true"
 
 # Auto-exit copy mode when scrolling past the bottom
 set -g @smooth-scroll-exit-copy-mode-at-bottom "true"
+
+# Copy mode updates automatically as output streams in. Useful for AI agents, logs, and builds.
+set -g @smooth-scroll-streaming-output "true"  # tmux 3.8+, off by default
 ```
 

@@ -13,8 +13,8 @@ TARGET_PANE="${TMUX_PANE:-}"
 TARGET_ARG=()
 [ -n "$TARGET_PANE" ] && TARGET_ARG=(-t "$TARGET_PANE")
 
-# Calculate scroll distance based on pane height
-PANE_HEIGHT=$(tmux display-message "${TARGET_ARG[@]}" -p '#{pane_height}')
+read -r PANE_HEIGHT STREAMING_OUTPUT <<< "$(tmux display-message "${TARGET_ARG[@]}" -p \
+    '#{pane_height} #{?@smooth-scroll-refresh,1,0}')"
 
 case "$SCROLL_TYPE" in
     halfpage)
@@ -37,12 +37,22 @@ esac
 # Base delay per line: 0-100 maps to 1000µs - 10000µs linearly
 BASE_DELAY=$((1000 + $(config__speed) * 90))
 
+REFRESH=()
+if [ "$STREAMING_OUTPUT" = 1 ]; then
+    REFRESH=(set-hook -R "${TARGET_ARG[@]}" @smooth-scroll-refresh \;)
+    if [ "$DIRECTION" = "down" ]; then
+        tmux "${REFRESH[@]}" send-keys "${TARGET_ARG[@]}" -X scroll-exit-off
+    fi
+fi
+
 # Delegate to pure animator
 "$SRC_DIR/animate.sh" "$DIRECTION" "$LINES" "$BASE_DELAY" "$(config__easing_mode)" "$TARGET_PANE"
 
-# Keep copy mode open while a selection exists, even at its first character.
+# Refresh and check the bottom in the same tmux command queue.
 if [ "$DIRECTION" = "down" ] && [ "$(config__exit_copy_mode_at_bottom)" = "true" ]; then
-    tmux if-shell -F "${TARGET_ARG[@]}" \
+    tmux "${REFRESH[@]}" if-shell -F "${TARGET_ARG[@]}" \
         '#{&&:#{==:#{scroll_position},0},#{==:#{selection_start_x},}}' \
         "send-keys ${TARGET_ARG[*]} -X cancel"
+elif [ "$STREAMING_OUTPUT" = 1 ]; then
+    tmux "${REFRESH[@]}"
 fi
