@@ -2,6 +2,10 @@
 # Tmux smooth-scroll plugin initialization
 source "$(dirname "$0")/config.sh"
 
+if tmux show-options -gw pane-mode-entered >/dev/null 2>&1; then
+    tmux source-file "$SRC_DIR/streaming-output.conf"
+fi
+
 MODE_KEYS="$(tmux show-option -gwq mode-keys)"
 TABLE="copy-mode-vi"
 [ "$MODE_KEYS" = "emacs" ] && TABLE="copy-mode"
